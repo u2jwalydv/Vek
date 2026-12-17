@@ -1,5 +1,7 @@
 package com.ujjwal.vek
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,26 +26,115 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ujjwal.vek.ui.theme.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Calendar
+
+data class UpdateInfo(
+    val latestVersion: String,
+    val downloadUrl: String
+)
+
+suspend fun checkForVekUpdate(currentVersion: String): UpdateInfo? = withContext(Dispatchers.IO) {
+    try {
+        val url = URL("https://api.github.com/repos/u2jwalydv/Vek/releases/latest")
+        val conn = url.openConnection() as HttpURLConnection
+        conn.requestMethod = "GET"
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.connectTimeout = 5000
+        conn.readTimeout = 5000
+
+        if (conn.responseCode == 200) {
+            val response = conn.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(response)
+            val tagName = json.optString("tag_name", "").removePrefix("v").trim()
+            val htmlUrl = json.optString("html_url", "https://github.com/u2jwalydv/Vek/releases/latest")
+
+            if (tagName.isNotEmpty() && tagName != currentVersion) {
+                return@withContext UpdateInfo(latestVersion = tagName, downloadUrl = htmlUrl)
+            }
+        }
+        null
+    } catch (e: Exception) {
+        null
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val currentVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+        } catch (e: Exception) {
+            "1.0"
+        }
+
         setContent {
             VekTheme {
                 var showSplash by remember { mutableStateOf(true) }
+                var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+                val context = LocalContext.current
+
                 LaunchedEffect(Unit) {
                     delay(1500)
                     showSplash = false
+                    updateInfo = checkForVekUpdate(currentVersion)
                 }
+
                 Crossfade(targetState = showSplash, animationSpec = tween(500), label = "splash") { splash ->
                     if (splash) SplashScreen() else VekMainApp(userName = "Ujjwal")
+                }
+
+                updateInfo?.let { info ->
+                    AlertDialog(
+                        onDismissRequest = { updateInfo = null },
+                        containerColor = CardDark,
+                        title = {
+                            Text(
+                                text = "New Update Available! 🚀",
+                                color = GoldPrimary,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = "Vek v${info.latestVersion} aa gaya hai! Naye features aur improvements ke liye abhi update karo.",
+                                color = TextPrimary,
+                                fontSize = 14.sp
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.downloadUrl))
+                                    context.startActivity(intent)
+                                    updateInfo = null
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = GoldPrimary,
+                                    contentColor = Color.Black
+                                )
+                            ) {
+                                Text("Download Now", fontWeight = FontWeight.Bold)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { updateInfo = null }) {
+                                Text("Later", color = TextSecondary)
+                            }
+                        }
+                    )
                 }
             }
         }
