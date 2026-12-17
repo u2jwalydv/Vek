@@ -45,7 +45,7 @@ jobs:
       - name: Print SHA-1 Fingerprint
         run: |
           echo "=== YOUR SHA-1 FINGERPRINT ==="
-          keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk | grep SHA1
+          keytool -list -v -keystore app/vek-release.jks -alias vek -storepass VekRelease@2026 | grep "SHA1:"
 
       - name: Upload Vek APK
         uses: actions/upload-artifact@v4
