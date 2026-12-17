@@ -92,9 +92,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val currentVersion = try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "2.0"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
         } catch (_: Exception) {
-            "2.0"
+            "1.0"
         }
 
         val isRingingInit = intent?.getBooleanExtra("RINGING", false) ?: false
@@ -229,7 +229,7 @@ fun SplashScreen() {
             Spacer(Modifier.height(16.dp))
             Text("VEK", color = GoldPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 6.sp, modifier = Modifier.alpha(alpha.value))
             Spacer(Modifier.height(6.dp))
-            Text("v2.0 • Crafted by Ujjwal", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.alpha(alpha.value))
+            Text("v1.0 • Crafted by Ujjwal", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.alpha(alpha.value))
         }
     }
 }
