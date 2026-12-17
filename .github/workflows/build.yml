@@ -1,4 +1,4 @@
-name: Build Vek APK
+name: Build Vek Release APK
 
 on:
   push:
@@ -29,17 +29,32 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkey -v \
+            -keystore app/vek-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias vek \
+            -storepass VekRelease@2026 \
+            -keypass VekRelease@2026 \
+            -dname "CN=Ujjwal, OU=Vek, O=VekApp, L=Prayagraj, S=UP, C=IN"
+
+      - name: Build Signed Release APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Print SHA-1 Fingerprint
+        run: |
+          echo "=== YOUR SHA-1 FINGERPRINT ==="
+          keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk | grep SHA1
 
       - name: Upload Vek APK
         uses: actions/upload-artifact@v4
         with:
-          name: Vek-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Vek-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: app/build/outputs/apk/release/app-release.apk
