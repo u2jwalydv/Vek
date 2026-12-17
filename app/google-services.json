@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "956528842332",
+    "project_id": "vekapp-a6775",
+    "storage_bucket": "vekapp-a6775.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:956528842332:android:3ece39f93bb65e0734f899",
+        "android_client_info": {
+          "package_name": "com.ujjwal.vek"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAn6kakd-B_GvLBFdltsDklazfiiUP55s4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
