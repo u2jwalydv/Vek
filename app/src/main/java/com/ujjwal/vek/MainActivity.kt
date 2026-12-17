@@ -250,7 +250,7 @@ fun getDynamicGreeting(name: String): String {
         in 17..20 -> "Good Evening"
         else -> "Good Night"
     }
-    return "$greeting,$name!"
+    return "$greeting, $name!"
 }
 
 @Composable
@@ -421,7 +421,7 @@ fun AlarmTabScreen(
                         onCheckedChange = { checked ->
                             val updated = alarms.map { if (it.id == alarm.id) it.copy(isEnabled = checked) else it }
                             onAlarmsChange(updated)
-                            Toast.makeText(context, if (checked) "Alarm set for ${alarm.time}${alarm.period}" else "Alarm turned off", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, if (checked) "Alarm set for ${alarm.time} ${alarm.period}" else "Alarm turned off", Toast.LENGTH_SHORT).show()
                         },
                         colors = SwitchDefaults.colors(checkedThumbColor = Color.Black, checkedTrackColor = GoldPrimary)
                     )
@@ -505,4 +505,170 @@ fun EditAlarmDialog(
                         )
                     )
                     Button(
-                        onClick = { period = if (period == "AM
+                        onClick = { period = if (period == "AM") "PM" else "AM" },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF261F0E), contentColor = GoldPrimary)
+                    ) {
+                        Text(period, fontWeight = FontWeight.Bold)
+                    }
+                }
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    label = { Text("Label") },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoldPrimary,
+                        focusedLabelColor = GoldPrimary,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    )
+                )
+                Text("Select Mission:", color = TextSecondary, fontSize = 12.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    missions.forEach { m ->
+                        val selected = mission.equals(m, ignoreCase = true)
+                        FilterChip(
+                            selected = selected,
+                            onClick = { mission = m },
+                            label = { Text(m, fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = GoldPrimary,
+                                selectedLabelColor = Color.Black
+                            )
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(alarm.copy(time = time.ifBlank { "07:00" }, period = period, label = label.ifBlank { "Alarm" }, mission = mission)) },
+                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black)
+            ) {
+                Text("Save", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) { Text("Delete", color = Color(0xFFFF6B6B)) }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+            }
+        }
+    )
+}
+
+@Composable
+fun StudyTabScreen(
+    seconds: Long,
+    isRunning: Boolean,
+    totalSavedSeconds: Long,
+    onToggle: () -> Unit,
+    onSaveAndReset: () -> Unit
+) {
+    val hrs = seconds / 3600
+    val mins = (seconds % 3600) / 60
+    val secs = seconds % 60
+    val formatted = String.format("%02d:%02d:%02d", hrs, mins, secs)
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Focus Stopwatch", color = GoldPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (isRunning) "Running across all tabs" else "Saved total: ${totalSavedSeconds / 60} mins",
+            color = TextSecondary,
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.height(24.dp))
+        Box(
+            modifier = Modifier.size(220.dp).clip(CircleShape).background(CardDark).border(3.dp, GoldPrimary, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(formatted, color = TextPrimary, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(28.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Button(
+                onClick = onToggle,
+                colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = Color.Black)
+            ) {
+                Text(if (isRunning) "Pause" else "Start", fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(onClick = onSaveAndReset) {
+                Text("Save & Sync", color = GoldPrimary)
+            }
+        }
+    }
+}
+
+@Composable
+fun MorningTabScreen(
+    userName: String,
+    checklist: List<Pair<String, Boolean>>,
+    onToggleItem: (Int) -> Unit
+) {
+    val fmt = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
+    val nextWake = Calendar.getInstance().apply { add(Calendar.MINUTE, (5 * 90) + 15) }
+
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(getDynamicGreeting(userName), color = GoldPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Best wake-up time (5 sleep cycles): ${fmt.format(nextWake.time)}", color = GoldSoft, fontSize = 12.sp)
+        Spacer(Modifier.height(4.dp))
+        checklist.forEachIndexed { idx, (task, done) ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardDark).clickable { onToggleItem(idx) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = done,
+                    onCheckedChange = { onToggleItem(idx) },
+                    colors = CheckboxDefaults.colors(checkedColor = GoldPrimary, checkmarkColor = Color.Black)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    task,
+                    color = if (done) TextSecondary else TextPrimary,
+                    textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
+                    fontSize = 15.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ReportTabScreen(
+    activeAlarms: Int,
+    totalAlarms: Int,
+    totalStudySeconds: Long,
+    completedTasks: Int,
+    totalTasks: Int
+) {
+    val hrs = totalStudySeconds / 3600
+    val mins = (totalStudySeconds % 3600) / 60
+
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Vek Stats & Report", color = GoldPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        StatCard("Total Focus Study Time", "${hrs}h ${mins}m", "Synced with Friends Leaderboard")
+        StatCard("Active Alarms", "$activeAlarms / $totalAlarms", "Foreground Service + BootReceiver")
+        StatCard("Morning Routine", "$completedTasks / $totalTasks", "Checklist tasks completed today")
+    }
+}
+
+@Composable
+fun StatCard(title: String, value: String, subtitle: String) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(CardDark).border(1.dp, GoldBorder, RoundedCornerShape(16.dp)).padding(18.dp)
+    ) {
+        Text(title, color = TextSecondary, fontSize = 13.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(value, color = GoldPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(2.dp))
+        Text(subtitle, color = TextSecondary, fontSize = 11.sp)
+    }
+}
